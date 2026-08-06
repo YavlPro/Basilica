@@ -405,6 +405,15 @@ var relojM = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24),
   new THREE.MeshLambertMaterial({ map: texReloj }));
 relojM.position.set(-14, 18.9, 3.08);
 basilica.add(relojM);
+var manecillaHora = caja(0.08, 1.0, 0.08, M_OSCURO, -14, 18.9, 3.13, false);
+var manecillaMinuto = caja(0.05, 1.3, 0.05, M_OSCURO, -14, 18.9, 3.15, false);
+basilica.add(manecillaHora, manecillaMinuto);
+function actualizarReloj() {
+  var angH = (hora % 12) * Math.PI / 6;
+  var angM = (hora % 1) * 2 * Math.PI;
+  manecillaHora.rotation.z = angH;
+  manecillaMinuto.rotation.z = angM;
+}
 function ventanalArco(x, y, z, rotY) {
   var g = new THREE.Group();
   var p = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.5, 14, 1, false, 0, Math.PI), M_OSCURO);
@@ -1689,6 +1698,7 @@ function bucle() {
   var dt = Math.min(reloj.getDelta(), 0.05);
 
   if (cicloAuto) hora = (hora + dt * 0.1333) % 24;
+  actualizarReloj();
   if (tourOn) pasoTour(dt);
   else if (paseoAuto) tgt.theta += dt * 0.12;
 
