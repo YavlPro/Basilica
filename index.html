@@ -171,7 +171,7 @@
 </div>
 
 <input type="file" id="cargaMus" accept="audio/*" multiple style="display:none">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 if (typeof THREE === 'undefined') {
   document.getElementById('fps').textContent = 'SIN three.js';
@@ -201,6 +201,8 @@ escena.fog = new THREE.Fog(0xdfe8ef, 260, 460);
 var colCielo = new THREE.Color(0x9fc6e8);
 escena.background = colCielo;
 var camara = new THREE.PerspectiveCamera(55, 1, 0.1, 700);
+window._camara = camara;
+window._tgt = tgt;
 
 var hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a7f6a, 0.8);
 escena.add(hemi);
@@ -1357,6 +1359,7 @@ function actualizarAmbiente() {
 
 var cur = { theta: 0.35, phi: 1.12, radius: 80, target: new THREE.Vector3(3, 10, 4) };
 var tgt = { theta: 0.35, phi: 1.12, radius: 80, target: cur.target.clone() };
+window._tgt = tgt;
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 var paseoAuto = false;
 
