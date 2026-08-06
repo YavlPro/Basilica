@@ -398,8 +398,6 @@ var texReloj = texCanvas(256, 256, function (ctx) {
     ctx.lineTo(128 + Math.cos(a) * 114, 128 + Math.sin(a) * 114);
     ctx.stroke();
   }
-  ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(128, 56); ctx.stroke();
-  ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(174, 140); ctx.stroke();
   ctx.fillStyle = '#20201e'; ctx.beginPath(); ctx.arc(128, 128, 9, 0, 7); ctx.fill();
 });
 var relojM = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24),
