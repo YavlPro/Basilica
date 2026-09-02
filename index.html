@@ -4,13 +4,32 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/webp" href="favicon.webp">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Basílica del Espíritu Santo · La Grita — Edición Final</title>
+<title>Basílica del Espíritu Santo · La Grita — Edición Fusionada</title>
 <!-- ======================================================================
   BASÍLICA DEL ESPÍRITU SANTO · LA GRITA · TÁCHIRA
-  EDICIÓN FINAL · BANCAS CORREGIDAS:
-  · Las bancas que estaban atravesadas ahora quedaron "de lado",
-    paralelas a la fachada, igual que la banca del cafecito.
-  Todo lo demás intacto: clima, audio, música, tour, carta, cafecito.
+  EDICIÓN FUSIONADA (merge de "Grok4.6 high" + "Edición Final"):
+  · Base: escena detallada de la Edición Final (bancas corregidas,
+    plaza con peristilos, mural, fuente, cafecito, atril, casas, carros).
+  · Mejoras portadas de Grok4.6 high:
+      - Iluminación: sol 2.55 + AmbientLight + normalBias (sin acné de sombra).
+      - Cámara: far plane 1400, near 0.45 (sin z-fighting lejano).
+      - Niebla: base 300–980 (montañas lejanas nítidas, sin blanqueo).
+      - Viñeta cinematográfica con mix-blend-mode:multiply.
+      - failBoot(): degradación elegante si three.js/WebGL falla.
+  · Corrección de layout solicitada:
+      - Los carros NO pasan frente a la fachada: circunvalan el cuadrilátero
+        exterior en z=52 / z=-44 / x=45 / x=-41. La fachada mira a +z
+        (plaza z=3..45), por lo que el tránsito queda al otro extremo.
+      - Casa de columnas (palacio) reubicada al extremo inferior de la
+        plaza, a ~2 cuadras más allá del circuito de carros (z=88),
+        sin obstruir la vista de la basílica desde la cámara por defecto.
+  · Revisión 2 (feedback de usuario):
+      - Reloj de la torre: manecillas con pivote en la base y giro
+        HORARIO correcto (antes giraban en sentido antihorario).
+      - Lejanía corregida: el rango dinámico de niebla ya no pisa el
+        300–860 de la base; ahora es 300–980 en despejado y el color
+        de niebla solo se aclara 5% (antes 15%): las montañas mantienen
+        su verde; lluvia/niebla climática siguen atenuándolas.
 ====================================================================== -->
 <style>
   :root{ --tinta:#eaf2f7; --oro:#e8c34f; --panel:rgba(10,14,18,.55); }
@@ -18,6 +37,10 @@
   html,body{ height:100%; overflow:hidden; background:#0e141a; }
   body{ font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--tinta); }
   #visor{ position:fixed; inset:0; display:block; touch-action:none; }
+  /* Viñeta cinematográfica portada de Grok4.6 high */
+  #viñeta{ position:fixed; inset:0; z-index:8; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(0,0,0,.18) 100%);
+    mix-blend-mode:multiply; opacity:.28; }
   #cab{ position:fixed; top:0; left:0; right:0; padding:10px 60px 20px 14px; z-index:20;
     background:linear-gradient(to bottom, rgba(8,12,16,.72), rgba(8,12,16,0));
     pointer-events:none; transition:opacity .5s; }
@@ -83,6 +106,7 @@
   <p>Cargando la Basílica…</p>
 </div>
 <canvas id="visor"></canvas>
+<div id="viñeta" aria-hidden="true"></div>
 
 <header id="cab">
   <h1>BASÍLICA DEL ESPÍRITU SANTO</h1>
@@ -141,11 +165,11 @@
     <h4>VISTA</h4>
     <div class="fila">
       <button class="qbtn" id="paseo" aria-pressed="false" title="Paseo automático de cámara">PASEO</button>
-      <button class="qbtn" id="tour" title="Tour guiado por 7 puntos de interés">TOUR</button>
+      <button class="qbtn" id="tour" title="Tour guiado por 8 puntos de interés">TOUR</button>
       <button class="qbtn" id="historia" aria-pressed="false" title="Abrir carta con la historia de La Grita">HISTORIA</button>
     </div>
   </div>
-  <p class="notaPanel">1 dedo rota · pellizco acerca · 2 dedos desplaza.<br>YAVL PRO · EDICIÓN FINAL</p>
+  <p class="notaPanel">1 dedo rota · pellizco acerca · 2 dedos desplaza.<br>YAVL PRO · EDICIÓN FUSIONADA</p>
 </div>
 
 <div id="carta" class="cerrada">
@@ -174,15 +198,24 @@
 <input type="file" id="cargaMus" accept="audio/*" multiple style="display:none">
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
+// failBoot: degradación elegante portada de Grok4.6 high.
+// Cualquier fallo de WebGL o de THREE muestra mensaje en el loader
+// en vez de una pantalla negra.
+function failBoot(msg) {
+  var ld = document.getElementById('loader');
+  var fps = document.getElementById('fps');
+  if (fps) fps.textContent = 'ERROR';
+  if (!ld) { alert(msg); return; }
+  var p = ld.querySelector('p');
+  if (p) p.textContent = msg;
+  var sp = ld.querySelector('.spinner');
+  if (sp) { sp.style.animation = 'none'; sp.style.borderTopColor = '#c0392b'; }
+}
 if (typeof THREE === 'undefined') {
-  document.getElementById('fps').textContent = 'SIN three.js';
-  var _ld = document.getElementById('loader');
-  if (_ld) {
-    _ld.querySelector('p').textContent = 'Error: no se pudo cargar three.js. Verifica tu conexión.';
-    var _sp = _ld.querySelector('.spinner'); _sp.style.animation = 'none'; _sp.style.borderTopColor = '#c0392b';
-  }
+  failBoot('Error: no se pudo cargar three.js. Verifica tu conexión.');
 } else { (function () {
 'use strict';
+try {
 
 var ORDEN = ['low', 'med', 'high'];
 var PERFILES = {
@@ -198,23 +231,27 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 var escena = new THREE.Scene();
-escena.fog = new THREE.Fog(0xdfe8ef, 260, 460);
-var colCielo = new THREE.Color(0x9fc6e8);
+escena.fog = new THREE.Fog(0xc8d6c4, 300, 980);   // vista lejana: montañas nítidas, sin blanqueo
+var colCielo = new THREE.Color(0x8ebce0);
 escena.background = colCielo;
-var camara = new THREE.PerspectiveCamera(55, 1, 0.1, 700);
+var camara = new THREE.PerspectiveCamera(52, 1, 0.45, 1400);   // far=1400 evita z-fighting en montañas
 window._camara = camara;
 window._tgt = tgt;
 
-var hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a7f6a, 0.8);
+var amb = new THREE.AmbientLight(0x9aacb8, 0.42);   // luz ambiente portada de Grok4.6 high
+escena.add(amb);
+var hemi = new THREE.HemisphereLight(0xc5ddf2, 0x8a7a58, 0.78);
 escena.add(hemi);
-var sol = new THREE.DirectionalLight(0xfff2d9, 1.05);
-sol.position.set(30, 60, 50);
-sol.shadow.bias = -0.0005;
-sol.shadow.camera.left = -100; sol.shadow.camera.right = 100;
-sol.shadow.camera.top = 100;  sol.shadow.camera.bottom = -100;
-sol.shadow.camera.near = 10; sol.shadow.camera.far = 300;
+var sol = new THREE.DirectionalLight(0xfff4dc, 2.55);   // sol más cálido y dramático (Grok4.6)
+sol.position.set(40, 70, 55);
+sol.shadow.bias = -0.00018;
+sol.shadow.normalBias = 0.04;   // previene acne de sombras
+sol.shadow.camera.left = -90; sol.shadow.camera.right = 90;
+sol.shadow.camera.top = 80;  sol.shadow.camera.bottom = -70;
+sol.shadow.camera.near = 8; sol.shadow.camera.far = 280;
 escena.add(sol);
-var luna = new THREE.DirectionalLight(0x9fb8ff, 0);
+escena.add(sol.target);
+var luna = new THREE.DirectionalLight(0xb8c8e8, 0);
 luna.position.set(-40, 70, -30);
 escena.add(luna);
 
@@ -406,10 +443,15 @@ relojM.position.set(-14, 18.9, 3.08);
 basilica.add(relojM);
 var manecillaHora = caja(0.08, 1.0, 0.08, M_OSCURO, -14, 18.9, 3.13, false);
 var manecillaMinuto = caja(0.05, 1.3, 0.05, M_OSCURO, -14, 18.9, 3.15, false);
+// Pivote en la BASE de la manecilla (el centro del reloj), no en su mitad:
+manecillaHora.geometry.translate(0, 0.5, 0);
+manecillaMinuto.geometry.translate(0, 0.65, 0);
 basilica.add(manecillaHora, manecillaMinuto);
 function actualizarReloj() {
-  var angH = (hora % 12) * Math.PI / 6;
-  var angM = (hora % 1) * 2 * Math.PI;
+  // Ángulo NEGATIVO = giro horario visto de frente (la fachada mira a +z,
+  // el espectador está en +z: rotación.z positiva se vería antihoraria).
+  var angH = -(hora % 12) * Math.PI / 6;
+  var angM = -(hora % 1) * 2 * Math.PI;
   manecillaHora.rotation.z = angH;
   manecillaMinuto.rotation.z = angM;
 }
@@ -959,6 +1001,50 @@ mundo.add(casa(62, 15, 0xe8c34f), casa(62, -8, 0xd88ca0), casa(62, -30, 0xf2e3b3
   casa(-45, -62, 0xe8c34f), casa(25, 70, 0xf2e3b3), casa(-25, 70, 0xd88ca0),
   casa(55, 70, 0x8fc98f), casa(-55, 70, 0xf2e3b3));
 
+// ----------------------------------------------------------------------
+// CASA DE COLUMNAS (palacio) — portada y adaptada de Grok4.6 high.
+// Colocada al EXTREMO INFERIOR de la plaza (z=88), a ~2 cuadras
+// más allá del circuito de carros (z=52), según indicación del usuario.
+// NO obstruye la fachada de la basílica (z=0, mira a +z).
+// ----------------------------------------------------------------------
+function casaColumnada(x, z, cBase) {
+  var g = new THREE.Group();
+  // Cuerpo principal rectangular con fachada de columnas (sin ala lateral,
+  // para evitar que el techo del ala tape la vista frontal desde la calle).
+  g.add(caja(28, 8.2, 14, mat(cBase), 0, 4.1, 0));
+  // Cornisa superior
+  g.add(caja(29, 0.7, 15, M_BLANCO, 0, 8.45, 0));
+  // Teja
+  g.add(caja(28.6, 0.4, 14.6, M_TEJA, 0, 9.05, 0));
+  // Pórtico de columnas en la fachada principal (ventanas arqueadas alineadas)
+  var posV = [];
+  for (var c = 0; c < 10; c++) {
+    posV.push({ x: -12 + c * 2.6, y: 5.7, z: 7.05 });
+    if (Math.abs(-12 + c * 2.6) > 2) posV.push({ x: -12 + c * 2.6, y: 2.5, z: 7.05 });
+  }
+  var marcos = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 2.15, 0.16), M_BLANCO, posV.length);
+  var vents = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, 1.85, 0.22), M_VENTANA, posV.length);
+  for (var v = 0; v < posV.length; v++) {
+    tonto.position.set(posV[v].x, posV[v].y, posV[v].z);
+    tonto.rotation.set(0, 0, 0);
+    tonto.updateMatrix();
+    marcos.setMatrixAt(v, tonto.matrix);
+    vents.setMatrixAt(v, tonto.matrix);
+  }
+  marcos.instanceMatrix.needsUpdate = true;
+  vents.instanceMatrix.needsUpdate = true;
+  g.add(marcos, vents);
+  // Portón central
+  g.add(caja(2.2, 4.2, 0.5, M_OSCURO, 0, 2.1, 7.08, false));
+  g.position.set(x, 0, z);
+  return g;
+}
+// Posición: z=88 → 18 unidades (≈1 cuadra) más allá de las casas existentes
+// en z=70, y ~2 cuadras más allá del circuito de carros (z=52).
+// La casa queda centrada en x=0 (alineada con la basílica, vista al fondo).
+mundo.add(casaColumnada(0, 88, 0xe8c34f));   // tono ocre/dorado, replica del palacio original
+
+
 var igLejana = new THREE.Group();
 igLejana.add(caja(7, 7, 12, mat(0xf4ecd8), 0, 3.5, 0));
 igLejana.add(caja(7.6, 0.6, 12.6, M_TEJA, 0, 7.2, 0));
@@ -1149,10 +1235,15 @@ function aparcar(colorCarro, x, z, ry) {
   g.rotation.y = ry;
   mundo.add(g);
 }
-aparcar(0xf2f2f2, 13, 22.5, 0.4);
-aparcar(0xf2f2f2, 43.5, 15, 0);
-aparcar(0x303030, 43.5, -5, 0);
-aparcar(0xc03a3a, -5, 50.8, Math.PI / 2);
+// ----------------------------------------------------------------------
+// Coches aparcados: reubicados sobre las calles perimetrales
+// (z=52 al frente, z=-44 atrás, x=45 derecha, x=-41 izquierda),
+// NUNCA dentro de la plaza (z=3..45) ni frente a la fachada.
+// ----------------------------------------------------------------------
+aparcar(0xf2f2f2, 13, 50.5, 0);          // blanco, calle frontal, junto al lateral
+aparcar(0xf2f2f2, 43, -40, 0);           // blanco, calle trasera derecha
+aparcar(0x303030, -38, -40, Math.PI / 2); // oscuro, calle trasera izquierda
+aparcar(0xc03a3a, -5, 50.8, Math.PI / 2); // rojo, calle frontal (posición original, ya estaba OK)
 
 var audioCtx = null, masterGain = null, audioOn = false;
 var rainGain = null, windGain = null, ultimoDia = 1;
@@ -1314,7 +1405,7 @@ function actualizarAmbiente() {
   colCielo.copy(C_NOCT).lerp(C_DIA, dia).lerp(C_CREP, crep * 0.55);
   colCielo.lerp(C_GRIS_CLIMA, rainActual * 0.55);
   colCielo.lerp(C_BLAN_NIEB, nieblaActual * 0.45);
-  escena.fog.color.copy(colCielo).lerp(new THREE.Color(0xffffff), 0.15);
+  escena.fog.color.copy(colCielo).lerp(new THREE.Color(0xffffff), 0.05);   // 5% blanco (antes 15%, blanqueaba montañas)
 
   var angSol = (hora - 6) / 12 * Math.PI;
   sol.position.set(Math.cos(angSol) * 110, Math.sin(angSol) * 110, 45);
@@ -1325,9 +1416,11 @@ function actualizarAmbiente() {
   hemi.intensity = 0.8 * (0.3 + 0.7 * dia) + 0.1;
 
   var brumaHora = Math.max(gauss(hora, 7, 2), gauss(hora, 18.5, 2));
-  escena.fog.near = Math.max(30, 260 - 220 * nieblaActual - 140 * rainActual);
-  escena.fog.far = Math.max(80, 460 - 340 * nieblaActual - 240 * rainActual
-    - 120 * brumaHora + 140 * solF);
+  // Rango base 300–980 (antes 260–460): las montañas (a ~250–360 unidades)
+  // quedan casi sin niebla en clima despejado; lluvia/niebla sí las atenúan.
+  escena.fog.near = Math.max(40, 300 - 260 * nieblaActual - 160 * rainActual);
+  escena.fog.far = Math.max(120, 980 - 560 * nieblaActual - 420 * rainActual
+    - 160 * brumaHora + 160 * solF);
   for (var i = 0; i < brumas.length; i++)
     brumas[i].material.opacity = 0.04 + 0.06 * brumaHora + 0.02 * noche + 0.30 * nieblaActual;
   for (var j = 0; j < nubes.length; j++)
@@ -1586,7 +1679,10 @@ var PUNTOS = [
   { t: [24.5, 9, -41],    r: 48, th: 3.3,  ph: 1.12, hold: 3.5 },
   { t: [0, 4, 42],        r: 34, th: 0.15, ph: 1.2,  hold: 3.5 },
   { t: [-2, 4, 43],       r: 20, th: -0.7, ph: 1.15, hold: 3.5 },
-  { t: [12.5, 2.8, 56.3], r: 16, th: 0.8,  ph: 1.22, hold: 4   }
+  { t: [12.5, 2.8, 56.3], r: 16, th: 0.8,  ph: 1.22, hold: 4   },
+  // Punto añadido: casa de columnas (palacio) en el extremo inferior de la plaza
+  // Vista desde la calle, ligeramente elevada, mirando la fachada de columnas.
+  { t: [0, 5, 88],        r: 30, th: 0,    ph: 1.50, hold: 4   }
 ];
 var tourOn = false, tourIdx = 0, tourFase = 'viaje', tourT = 0;
 var desde = { th: 0, ph: 0, r: 0, tg: new THREE.Vector3() };
@@ -1753,7 +1849,10 @@ bucle();
 setTimeout(function () {
   var _l = document.getElementById('loader');
   if (_l) _l.classList.add('oculto');
-}, 250);
+}, 200);
+} catch (err) {
+  failBoot('Error: ' + (err && err.message ? err.message : 'al iniciar'));
+}
 
 })(); }
 </script>
