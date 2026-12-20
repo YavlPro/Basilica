@@ -425,14 +425,14 @@ texTeja.repeat.set(5, 11);
 
 /* Textura procedural de baldosas de piedra (inspirada en shader M==3 de Astra) */
 var texBaldosa = texCanvas(256, 256, function (ctx, w, h) {
-  ctx.fillStyle = '#bdb5a7'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#857d70'; ctx.fillRect(0, 0, w, h);
   var cols = 8, rows = 8, cw = w / cols, rh = h / rows;
   for (var r = 0; r < rows; r++) {
     var off = (r % 2) * (cw * 0.5);
     for (var c = -1; c <= cols; c++) {
-      var v = Math.floor(176 + (Math.sin(r * 12.7 + c * 7.3) * 0.5 + 0.5) * 18);
-      ctx.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 11) + ')';
-      ctx.fillRect(c * cw + off + 1, r * rh + 1, cw - 2, rh - 2);
+      var v = Math.floor(172 + (Math.sin(r * 12.7 + c * 7.3) * 0.5 + 0.5) * 26);
+      ctx.fillStyle = 'rgb(' + v + ',' + (v - 5) + ',' + (v - 14) + ')';
+      ctx.fillRect(c * cw + off + 1.5, r * rh + 1.5, cw - 3, rh - 3);
     }
   }
 });
@@ -476,6 +476,28 @@ var M_CREMA = new THREE.MeshLambertMaterial({ color: 0xf4e3b5, map: texGranito }
     M_PUERTA = new THREE.MeshLambertMaterial({ color: 0x3b2219 }),
     M_FAROL = new THREE.MeshLambertMaterial({ color: 0xf8f8f5 }),
     M_VENTANA = new THREE.MeshLambertMaterial({ color: 0x2a2320 });
+
+/* Materiales del entorno urbano (a juego con el detalle de la basílica) */
+var texCesped = texCanvas(128, 128, function (ctx, w, h) {
+  ctx.fillStyle = '#e4eed8'; ctx.fillRect(0, 0, w, h);
+  for (var i = 0; i < 1400; i++) {
+    ctx.fillStyle = (i % 3 === 0) ? 'rgba(118,148,92,0.55)' : 'rgba(255,255,255,0.32)';
+    ctx.fillRect((i * 73.13) % w, (i * 37.77) % h, 1.6, 3.2);
+  }
+});
+texCesped.wrapS = texCesped.wrapT = THREE.RepeatWrapping;
+texCesped.repeat.set(10, 10);
+var texTejaCasa = texTeja.clone();
+texTejaCasa.needsUpdate = true;
+texTejaCasa.repeat.set(2, 1);
+var M_CESPED = new THREE.MeshLambertMaterial({ color: 0x66964b, map: texCesped }),
+    M_TEJA_CASA = new THREE.MeshLambertMaterial({ color: 0xd98a5e, map: texTejaCasa }),
+    M_PERSIANA = mat(0x3d6b54),
+    M_TRONCO2 = mat(0x7f705d),
+    M_MADERA_B = mat(0x8a5a33),
+    M_CAR_GLASS = matBrillo(0x1a2530, 0x9cc0dc, 95),
+    M_CAR_TRIM = mat(0x1a1a1c),
+    M_CAR_RIM = matBrillo(0xc4c8cc, 0xffffff, 70);
 
 var C_GRIS_BASE = new THREE.Color(0xb6afa4), C_GRIS_MOJ = new THREE.Color(0x827e78),
     C_VER_BASE = new THREE.Color(0x66964b), C_VER_MOJ = new THREE.Color(0x4b6d3c),
@@ -1023,15 +1045,15 @@ plaza.add(caja(0.3, 0.05, 96, M_LINEA, 45, 0.075, 4, false));
 plaza.add(caja(0.3, 0.05, 96, M_LINEA, -41, 0.075, 4, false));
 
 plaza.add(caja(21.6, 0.2, 25.6, M_BLANCO, -27, 0.1, 33));
-plaza.add(caja(20, 0.12, 24, M_VERDE, -27, 0.06, 33));
+plaza.add(caja(20.2, 0.06, 24.2, M_CESPED, -27, 0.23, 33));
 plaza.add(caja(21.6, 0.2, 13.6, M_BLANCO, 29, 0.1, 39));
-plaza.add(caja(20, 0.12, 12, M_VERDE, 29, 0.06, 39));
+plaza.add(caja(20.2, 0.06, 12.2, M_CESPED, 29, 0.23, 39));
 var posFlor = [];
 for (var iF1 = 0; iF1 < 12; iF1++) posFlor.push([-36 + ((iF1 * 1.7) % 17), 22 + ((iF1 * 2.9) % 22)]);
 for (var iF2 = 0; iF2 < 12; iF2++) posFlor.push([21 + ((iF2 * 1.9) % 16), 34 + ((iF2 * 1.3) % 10)]);
 var flor = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 5), M_ROSA, posFlor.length);
 for (var fI = 0; fI < posFlor.length; fI++) {
-  tonto.position.set(posFlor[fI][0], 0.22, posFlor[fI][1]);
+  tonto.position.set(posFlor[fI][0], 0.32, posFlor[fI][1]);
   tonto.rotation.set(0, 0, 0); tonto.scale.set(1, 1, 1); tonto.updateMatrix();
   flor.setMatrixAt(fI, tonto.matrix);
 }
@@ -1056,16 +1078,51 @@ plaza.add(agave(-20, 30, 1), agave(26, 36, 0.8), agave(-33, 42, 1.1));
 
 function palma(x, z, h) {
   var g = new THREE.Group();
-  var tron = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, h, 7), M_TRONCO);
-  tron.position.y = h / 2; tron.castShadow = true; g.add(tron);
-  var L = 2.4 + h * 0.25;
-  for (var i = 0; i < 7; i++) {
-    var hoja = new THREE.Mesh(new THREE.ConeGeometry(0.16 + h * 0.006, L, 4), M_VERDEOSC);
-    var a = i * Math.PI * 2 / 7;
-    hoja.rotation.z = Math.cos(a) * 1.9;
-    hoja.rotation.x = -Math.sin(a) * 1.9;
-    hoja.position.set(Math.cos(a) * (0.8 + h * 0.05), h + 0.1, Math.sin(a) * (0.8 + h * 0.05));
-    hoja.castShadow = true; g.add(hoja);
+  // Tronco con ligera curvatura, anillos y ensanchamiento en la base
+  var leanX = (((x * 7 + z * 3) % 5) - 2) * 0.028;
+  var leanZ = (((x * 3 + z * 11) % 5) - 2) * 0.024;
+  var nSeg = 6, segH = h / nSeg;
+  for (var s = 0; s < nSeg; s++) {
+    var t = (s + 0.5) / nSeg;
+    var tron = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19 + 0.06 * (1 - t), 0.33 - 0.04 * t, segH + 0.1, 8),
+      s % 2 ? M_TRONCO : M_TRONCO2);
+    tron.position.set(leanX * h * t * t, segH * (s + 0.5), leanZ * h * t * t);
+    tron.rotation.z = -Math.atan(2 * leanX * t);
+    tron.rotation.x = Math.atan(2 * leanZ * t);
+    tron.castShadow = true; g.add(tron);
+  }
+  var topX = leanX * h, topZ = leanZ * h;
+  var corona = new THREE.Mesh(new THREE.SphereGeometry(0.46, 8, 6), M_TRONCO2);
+  corona.position.set(topX, h + 0.02, topZ); corona.scale.set(1, 0.8, 1);
+  corona.castShadow = true; g.add(corona);
+  // Palmas (10 frondas de 3 segmentos con caída en arco)
+  var nF = 10;
+  for (var i = 0; i < nF; i++) {
+    var hoja = new THREE.Group();
+    var L = (2.5 + (i % 3) * 0.38) * (h / 11);
+    var segL = L / 3;
+    var px = 0.18, py = 0, ang = 0.12 + (i % 2) * 0.1;
+    for (var k = 0; k < 3; k++) {
+      var w = 0.25 - k * 0.065;
+      var seg = new THREE.Mesh(new THREE.ConeGeometry(w, segL * 1.3, 4), k === 2 ? M_VERDE : M_VERDEOSC);
+      seg.rotation.z = -Math.PI / 2 - ang;
+      seg.position.set(px + Math.cos(ang) * segL * 0.5, py - Math.sin(ang) * segL * 0.5, 0);
+      seg.castShadow = true;
+      hoja.add(seg);
+      px += Math.cos(ang) * segL; py -= Math.sin(ang) * segL;
+      ang += 0.5;
+    }
+    hoja.position.set(topX, h + 0.1, topZ);
+    hoja.rotation.y = i * Math.PI * 2 / nF;
+    g.add(hoja);
+  }
+  // Racimo de cocos bajo la corona
+  for (var c = 0; c < 3; c++) {
+    var ca = c * 2.1;
+    var co = new THREE.Mesh(new THREE.SphereGeometry(0.17, 6, 5), M_MADERA);
+    co.position.set(topX + Math.cos(ca) * 0.3, h - 0.14, topZ + Math.sin(ca) * 0.3);
+    g.add(co);
   }
   g.position.set(x, 0, z);
   return g;
@@ -1074,14 +1131,35 @@ plaza.add(palma(-24, 24, 11), palma(-30, 40, 13), palma(30, 40, 11.5), palma(24,
 
 function arbol(x, z, h) {
   var g = new THREE.Group();
-  var tron = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, h, 7), M_TRONCO);
-  tron.position.y = h / 2; tron.castShadow = true; g.add(tron);
-  var pinto = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, h * 0.25, 7), M_BLANCO);
-  pinto.position.y = h * 0.125; g.add(pinto);
-  var copa = new THREE.Mesh(new THREE.SphereGeometry(h * 0.45, 9, 7), M_VERDEOSC);
-  copa.position.y = h + h * 0.2; copa.scale.set(1.2, 0.9, 1.2); copa.castShadow = true; g.add(copa);
-  var copa2 = new THREE.Mesh(new THREE.SphereGeometry(h * 0.3, 9, 7), M_VERDE);
-  copa2.position.set(h * 0.25, h + h * 0.42, h * 0.1); copa2.castShadow = true; g.add(copa2);
+  var seed = Math.abs(Math.round(x * 13 + z * 7));
+  // Tronco con cal blanca en la base
+  g.add(cil(0.24, 0.42, h * 0.95, 9, M_TRONCO, 0, h * 0.475, 0));
+  g.add(cil(0.44, 0.5, h * 0.22, 9, M_BLANCO, 0, h * 0.11, 0));
+  // Ramas que abren la copa
+  var ramas = [[-0.34, 0.5, 0.62, 0], [0.36, 0.5, 0.58, 0.4], [0.04, 0.58, 0.55, -0.32]];
+  for (var r = 0; r < ramas.length; r++) {
+    var br = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, h * ramas[r][2], 6), M_TRONCO);
+    br.position.set(ramas[r][0] * h * 0.3, h * (0.93 + ramas[r][2] * 0.14), ramas[r][3] * h * 0.26);
+    br.rotation.z = ramas[r][0]; br.rotation.x = ramas[r][3];
+    br.castShadow = true; g.add(br);
+  }
+  // Copa frondosa en varias masas de dos tonos de verde
+  var masas = [
+    [0, 1.2, 0, 0.45, 1.15, 0.92, 1.1, 0],
+    [0.3, 1.17, 0.12, 0.3, 1, 0.9, 1, 1],
+    [-0.3, 1.21, 0.05, 0.3, 1, 0.95, 1, 1],
+    [0.06, 1.13, -0.31, 0.29, 1.05, 0.9, 1, 0],
+    [-0.08, 1.13, 0.32, 0.27, 1, 0.9, 0.95, 1],
+    [0.1, 1.46, -0.03, 0.27, 1, 0.92, 1, 0]
+  ];
+  for (var m = 0; m < masas.length; m++) {
+    var d = masas[m];
+    var b = new THREE.Mesh(new THREE.SphereGeometry(h * d[3], 10, 8), d[7] ? M_VERDE : M_VERDEOSC);
+    b.position.set(d[0] * h, d[1] * h, d[2] * h);
+    b.scale.set(d[4], d[5], d[6]);
+    b.rotation.y = m * 1.3 + seed;
+    b.castShadow = true; g.add(b);
+  }
   g.position.set(x, 0, z);
   return g;
 }
@@ -1110,6 +1188,9 @@ function fuenteEstrella() {
   roca.position.y = 0.9; roca.scale.set(1, 1.3, 1); g.add(roca);
   var roca2 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), M_BRONCE);
   roca2.position.y = 1.6; g.add(roca2);
+  // Surtidor central de agua
+  var surtidor = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.0, 8), M_AGUA2);
+  surtidor.position.y = 2.52; g.add(surtidor);
   return g;
 }
 var fuenteG = fuenteEstrella();
@@ -1175,7 +1256,7 @@ escalera.add(caja(0.5, 1.6, 6, M_AMARILLO, -2.4, 0.8, -2));
 escalera.position.set(14, 0, 44); plaza.add(escalera);
 
 var jardin = new THREE.Group();
-var baseJ = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.35, 12), M_VERDEOSC);
+var baseJ = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.35, 12), M_CESPED);
 baseJ.position.y = 0.17; baseJ.receiveShadow = true; jardin.add(baseJ);
 var arbos = [[-1.5, 0.6, 0, 0.8], [1.2, 0.7, 0.8, 0.9], [0, 0.8, -1.2, 1.0], [-0.8, 0.5, 1.4, 0.7], [1.6, 0.5, -1, 0.7]];
 for (var aB = 0; aB < arbos.length; aB++) {
@@ -1192,27 +1273,50 @@ jardin.position.set(-10, 0, 38); plaza.add(jardin);
 
 function banca(x, z, rotY) {
   var g = new THREE.Group();
-  var mMadB = mat(0x8a5a33);
-  g.add(caja(4, 0.3, 1.2, mMadB, 0, 0.75, 0));
-  g.add(caja(4, 0.9, 0.25, mMadB, 0, 1.35, 0.6));
-  g.add(caja(0.3, 0.75, 1.0, M_NEGRO, -1.7, 0.37, 0));
-  g.add(caja(0.3, 0.75, 1.0, M_NEGRO, 1.7, 0.37, 0));
+  // Asiento y respaldo de tablones de madera
+  for (var i = 0; i < 4; i++) g.add(caja(3.9, 0.09, 0.22, M_MADERA_B, 0, 0.72, -0.42 + i * 0.28));
+  for (var j = 0; j < 3; j++) {
+    var tb = caja(3.9, 0.2, 0.08, M_MADERA_B, 0, 1.02 + j * 0.26, 0.66 + j * 0.05);
+    tb.rotation.x = -0.1; g.add(tb);
+  }
+  // Costillas, patas y apoyabrazos de hierro fundido
+  for (var s = -1; s <= 1; s += 2) {
+    g.add(caja(0.12, 0.72, 0.12, M_NEGRO, s * 1.68, 0.36, -0.48));
+    g.add(caja(0.12, 0.72, 0.12, M_NEGRO, s * 1.68, 0.36, 0.48));
+    g.add(caja(0.12, 0.1, 1.2, M_NEGRO, s * 1.68, 0.69, 0));
+    var br = caja(0.1, 0.86, 0.12, M_NEGRO, s * 1.68, 1.05, 0.66);
+    br.rotation.x = -0.12; g.add(br);
+    g.add(caja(0.11, 0.09, 1.05, M_NEGRO, s * 1.68, 1.02, 0.02));
+    g.add(caja(0.11, 0.32, 0.1, M_NEGRO, s * 1.68, 0.86, 0.5));
+  }
   g.position.set(x, 0, z); g.rotation.y = rotY;
   return g;
 }
 plaza.add(banca(10, 30, 0), banca(23, 25, 0), banca(35, 25, 0));
 
+function farolPoste(x, z) {
+  var g = new THREE.Group();
+  g.add(cil(0.44, 0.52, 0.6, 10, M_ZOCALO, 0, 0.3, 0));
+  g.add(cil(0.26, 0.42, 0.8, 10, M_NEGRO, 0, 1.0, 0));
+  g.add(cil(0.12, 0.2, 3.7, 10, M_NEGRO, 0, 3.25, 0));
+  var anillo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 14), M_NEGRO);
+  anillo.rotation.x = Math.PI / 2; anillo.position.y = 4.6; g.add(anillo);
+  g.add(caja(0.82, 0.12, 0.82, M_NEGRO, 0, 5.02, 0));
+  var esq = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (var i = 0; i < 4; i++)
+    g.add(caja(0.07, 0.74, 0.07, M_NEGRO, esq[i][0] * 0.38, 5.45, esq[i][1] * 0.38));
+  var vidrio = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.7, 0.62), M_FAROL);
+  vidrio.position.y = 5.45; g.add(vidrio);
+  var tapa = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.4, 4), M_NEGRO);
+  tapa.rotation.y = Math.PI / 4; tapa.position.y = 6.02; tapa.castShadow = true; g.add(tapa);
+  var bola = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 5), M_NEGRO);
+  bola.position.y = 6.28; g.add(bola);
+  g.position.set(x, 0, z);
+  return g;
+}
 var halos = [];
 var posFar = [[-14, 26], [14, 26], [-14, 42], [14, 42], [22, 33], [36, 33]];
-for (var fa = 0; fa < posFar.length; fa++) {
-  var poste = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 5.4, 8), M_NEGRO);
-  poste.position.set(posFar[fa][0], 2.7, posFar[fa][1]); poste.castShadow = true;
-  plaza.add(poste);
-  plaza.add(caja(0.9, 0.5, 0.9, M_NEGRO, posFar[fa][0], 5.7, posFar[fa][1]));
-  var farol = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), M_FAROL);
-  farol.position.set(posFar[fa][0], 5.55, posFar[fa][1]);
-  plaza.add(farol);
-}
+for (var fa = 0; fa < posFar.length; fa++) plaza.add(farolPoste(posFar[fa][0], posFar[fa][1]));
 
 /* Alcaldía amarilla */
 plaza.add(caja(44, 8, 12, M_AMARILLO, -15, 4, 4));
@@ -1392,11 +1496,98 @@ var carpa1 = carpa(0x2a4f9e); carpa1.position.set(-1, 0, 35); carpa1.rotation.y 
 var carpa2 = carpa(0x2a4f9e); carpa2.position.set(8, 0, 37); carpa2.rotation.y = -0.2;
 plaza.add(carpa1, carpa2);
 
+/* Viviendas del entorno: tejado a dos aguas de teja, zócalo, cornisa,
+   ventanas con marcos, alféizares y persianas, puerta y chimenea */
+function prismaFronton(ancho, alto, fondo, m) {
+  var sh = new THREE.Shape();
+  sh.moveTo(-ancho / 2, 0); sh.lineTo(ancho / 2, 0); sh.lineTo(0, alto); sh.closePath();
+  var geo = new THREE.ExtrudeGeometry(sh, { depth: fondo, bevelEnabled: false });
+  geo.translate(0, 0, -fondo / 2);
+  var o = new THREE.Mesh(geo, m);
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+}
+var GEO_CASA_MARCO = new THREE.BoxGeometry(1.32, 1.75, 0.16),
+    GEO_CASA_VIDRIO = new THREE.BoxGeometry(1.04, 1.44, 0.22),
+    GEO_CASA_ALFEIZAR = new THREE.BoxGeometry(1.56, 0.12, 0.34),
+    GEO_CASA_PERSIANA = new THREE.BoxGeometry(0.3, 1.44, 0.1);
+
 function casa(x, z, c) {
   var g = new THREE.Group();
-  g.add(caja(9, 4.5, 7, mat(c), 0, 2.25, 0));
-  g.add(caja(9.6, 0.5, 7.6, M_TEJA_LISA, 0, 4.75, 0));
-  g.position.set(x, 0, z);
+  var W = 9, D = 7, H = 4.4, yT = 0.5 + H;
+  var col = mat(c);
+  // Zócalo, muro y cornisa
+  g.add(caja(W + 0.1, 0.5, D + 0.1, M_ZOCALO, 0, 0.25, 0, false));
+  g.add(caja(W, H, D, col, 0, 0.5 + H / 2, 0));
+  g.add(caja(W + 0.3, 0.28, D + 0.3, M_BLANCO, 0, yT + 0.04, 0, false));
+  // Tejado a dos aguas de teja de barro + cumbrera
+  var altoT = 2.1, half = D / 2 + 0.6;
+  var largo = Math.sqrt(half * half + altoT * altoT) + 0.12;
+  var angT = Math.atan2(altoT, half);
+  var yRidge = yT + 0.18 + altoT;
+  var ag1 = caja(W + 0.8, 0.22, largo, M_TEJA_CASA, 0, yRidge - altoT / 2, half / 2);
+  ag1.rotation.x = angT; g.add(ag1);
+  var ag2 = caja(W + 0.8, 0.22, largo, M_TEJA_CASA, 0, yRidge - altoT / 2, -half / 2);
+  ag2.rotation.x = -angT; g.add(ag2);
+  g.add(caja(W + 0.9, 0.2, 0.34, M_TEJA_LISA, 0, yRidge + 0.1, 0, false));
+  // Frontones triangulares laterales
+  var fIz = prismaFronton(D, altoT, 0.26, col); fIz.rotation.y = Math.PI / 2;
+  fIz.position.set(W / 2 - 0.13, yT, 0); g.add(fIz);
+  var fDe = prismaFronton(D, altoT, 0.26, col); fDe.rotation.y = Math.PI / 2;
+  fDe.position.set(-W / 2 + 0.13, yT, 0); g.add(fDe);
+  // Ventanas en fachada y laterales (instanciadas)
+  var posV = [];
+  var fx3 = [-2.85, 0, 2.85];
+  for (var w1 = 0; w1 < fx3.length; w1++) posV.push({ x: fx3[w1], y: 3.55, z: D / 2 + 0.06, ry: 0 });
+  posV.push({ x: -2.85, y: 1.75, z: D / 2 + 0.06, ry: 0 });
+  posV.push({ x: 2.85, y: 1.75, z: D / 2 + 0.06, ry: 0 });
+  for (var s = -1; s <= 1; s += 2) {
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      posV.push({ x: s * (W / 2 + 0.06), y: 3.55, z: s2 * 1.75, ry: Math.PI / 2 });
+      posV.push({ x: s * (W / 2 + 0.06), y: 1.75, z: s2 * 1.75, ry: Math.PI / 2 });
+    }
+  }
+  var total = posV.length;
+  var mrc = new THREE.InstancedMesh(GEO_CASA_MARCO, M_BLANCO, total);
+  var vnt = new THREE.InstancedMesh(GEO_CASA_VIDRIO, M_VENTANA, total);
+  var alf = new THREE.InstancedMesh(GEO_CASA_ALFEIZAR, M_BLANCO, total);
+  var per = new THREE.InstancedMesh(GEO_CASA_PERSIANA, M_PERSIANA, total * 2);
+  for (var v = 0; v < total; v++) {
+    var p = posV[v];
+    var nx = Math.sin(p.ry), nz = Math.cos(p.ry);
+    var tx = Math.cos(p.ry), tz = -Math.sin(p.ry);
+    tonto.position.set(p.x, p.y, p.z); tonto.rotation.set(0, p.ry, 0); tonto.scale.set(1, 1, 1); tonto.updateMatrix();
+    mrc.setMatrixAt(v, tonto.matrix);
+    vnt.setMatrixAt(v, tonto.matrix);
+    tonto.position.set(p.x + nx * 0.08, p.y - 0.94, p.z + nz * 0.08);
+    tonto.updateMatrix();
+    alf.setMatrixAt(v, tonto.matrix);
+    for (var sh = 0; sh < 2; sh++) {
+      var sg = sh ? 1 : -1;
+      tonto.position.set(p.x + nx * 0.04 + tx * sg * 0.83, p.y, p.z + nz * 0.04 + tz * sg * 0.83);
+      tonto.rotation.set(0, p.ry, 0); tonto.updateMatrix();
+      per.setMatrixAt(v * 2 + sh, tonto.matrix);
+    }
+  }
+  mrc.instanceMatrix.needsUpdate = true; vnt.instanceMatrix.needsUpdate = true;
+  alf.instanceMatrix.needsUpdate = true; per.instanceMatrix.needsUpdate = true;
+  mrc.castShadow = true; alf.castShadow = true; per.castShadow = true;
+  g.add(mrc, vnt, alf, per);
+  // Puerta principal con marco, aldaba y escalón
+  g.add(caja(1.7, 2.56, 0.16, M_BLANCO, 0, 1.78, D / 2 + 0.05, false));
+  g.add(caja(1.34, 2.2, 0.2, M_MADERA, 0, 1.6, D / 2 + 0.1, false));
+  g.add(caja(0.12, 0.22, 0.12, M_BRONCE, 0.42, 1.55, D / 2 + 0.22, false));
+  g.add(caja(2.0, 0.16, 0.8, M_GRANITO, 0, 0.08, D / 2 + 0.5, false));
+  // Chimenea en algunas casas
+  if ((Math.abs(Math.round(x * 3 + z)) % 3) === 0) {
+    g.add(caja(0.8, 1.7, 0.8, col, 2.9, yRidge - 0.35, -1.1));
+    g.add(caja(1.0, 0.18, 1.0, M_ZOCALO, 2.9, yRidge + 0.55, -1.1, false));
+  }
+  // La fachada (+z local) mira siempre hacia el centro de la plaza
+  var ry = 0;
+  if (Math.abs(x) > 60) ry = x > 0 ? -Math.PI / 2 : Math.PI / 2;
+  else ry = z > 0 ? Math.PI : 0;
+  g.position.set(x, 0, z); g.rotation.y = ry;
   return g;
 }
 mundo.add(casa(62, 15, 0xe8c34f), casa(62, -8, 0xd88ca0), casa(62, -30, 0xf2e3b3),
@@ -1408,8 +1599,9 @@ mundo.add(casa(62, 15, 0xe8c34f), casa(62, -8, 0xd88ca0), casa(62, -30, 0xf2e3b3
 function casaColumnada(x, z, cBase) {
   var g = new THREE.Group();
   g.add(caja(28, 8.2, 14, mat(cBase), 0, 4.1, 0));
+  g.add(caja(28.4, 0.6, 14.4, M_ZOCALO, 0, 0.3, 0, false));
   g.add(caja(29, 0.7, 15, M_BLANCO, 0, 8.45, 0));
-  g.add(caja(28.6, 0.4, 14.6, M_TEJA_LISA, 0, 9.05, 0));
+  g.add(caja(28.6, 0.4, 14.6, M_TEJA, 0, 9.05, 0));
   var posV = [];
   for (var c = 0; c < 10; c++) {
     posV.push({ x: -12 + c * 2.6, y: 5.7, z: 7.05 });
@@ -1426,6 +1618,14 @@ function casaColumnada(x, z, cBase) {
   mrc.instanceMatrix.needsUpdate = true; vnt.instanceMatrix.needsUpdate = true;
   g.add(mrc, vnt);
   g.add(caja(2.2, 4.2, 0.5, M_OSCURO, 0, 2.1, 7.08, false));
+  // Pórtico real de 10 columnas clásicas (a juego con la basílica)
+  for (var pc = 0; pc < 10; pc++) {
+    g.add(columnaClasica(-12.6 + pc * 2.8, 0.25, 8.7, 7.35, 0.36));
+  }
+  g.add(caja(29.2, 0.8, 2.9, M_BLANCO, 0, 8.0, 8.45));         // entablamento
+  g.add(caja(29.6, 0.3, 3.2, M_ZOCALO, 0, 7.62, 8.45, false));  // arquitrabe
+  g.add(caja(29.2, 0.25, 3.4, M_GRANITO, 0, 0.125, 9.3));      // plataforma
+  g.add(caja(30.4, 0.15, 4.6, M_GRANITO, 0, 0.075, 10.1));     // escalón
   g.position.set(x, 0, z);
   return g;
 }
@@ -1449,10 +1649,23 @@ var posMon = [
   [-230, -70, 85, 48], [250, 70, 75, 42], [-250, 80, 80, 44], [150, 220, 95, 56],
   [-130, 230, 90, 52], [0, 260, 100, 58]
 ];
+var M_MONTE2 = mat(0x496e4c), M_MONTE3 = mat(0x62885e);
 for (var mo = 0; mo < posMon.length; mo++) {
-  var cono = new THREE.Mesh(new THREE.ConeGeometry(posMon[mo][2], posMon[mo][3], 14), M_MONTE);
-  cono.position.set(posMon[mo][0], posMon[mo][3] * 0.4, posMon[mo][1]);
-  escena.add(cono);
+  var mx = posMon[mo][0], mz = posMon[mo][1], mr = posMon[mo][2], mh = posMon[mo][3];
+  var gM = new THREE.Group();
+  // Falda redondeada + pico principal + picos secundarios (silueta andina)
+  var falda = new THREE.Mesh(new THREE.SphereGeometry(mr * 0.72, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M_MONTE2);
+  falda.scale.set(1.15, mh / (mr * 0.72) * 0.55, 1);
+  gM.add(falda);
+  var pico = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 10), M_MONTE);
+  pico.position.y = mh * 0.5; gM.add(pico);
+  var pico2 = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.6, mh * 0.72, 9), M_MONTE3);
+  pico2.position.set(mr * 0.5, mh * 0.36, mr * 0.12); gM.add(pico2);
+  var pico3 = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.52, mh * 0.62, 8), M_MONTE2);
+  pico3.position.set(-mr * 0.52, mh * 0.31, -mr * 0.1); gM.add(pico3);
+  gM.position.set(mx, 0, mz);
+  gM.rotation.y = mo * 1.7;
+  escena.add(gM);
 }
 
 /* Cielo, nubes, estrellas, sol/luna y lluvia */
@@ -1561,14 +1774,32 @@ function posCircuito(s) {
 function crearCarro(colorCarro) {
   var g = new THREE.Group();
   var mC = matBrillo(colorCarro, 0xffffff, 45);
-  g.add(caja(2.1, 0.65, 4.4, mC, 0, 0.55, 0));
-  g.add(caja(1.9, 0.6, 2.3, mat(0x232830), 0, 1.15, -0.25));
+  // Carrocería en dos volúmenes, parachoques, faldón y rejilla
+  g.add(caja(2.1, 0.5, 4.4, mC, 0, 0.58, 0));
+  g.add(caja(2.06, 0.26, 3.9, mC, 0, 0.9, 0));
+  g.add(caja(2.16, 0.24, 0.28, M_CAR_TRIM, 0, 0.5, 2.2));
+  g.add(caja(2.16, 0.24, 0.28, M_CAR_TRIM, 0, 0.5, -2.2));
+  g.add(caja(2.16, 0.14, 3.4, M_CAR_TRIM, 0, 0.36, 0));
+  g.add(caja(0.9, 0.16, 0.08, M_CAR_TRIM, 0, 0.62, 2.22));
+  // Cabina acristalada con techo, pilares y espejos
+  g.add(caja(1.86, 0.5, 2.15, M_CAR_GLASS, 0, 1.22, -0.2));
+  g.add(caja(1.78, 0.12, 1.75, mC, 0, 1.5, -0.28));
+  for (var p = -1; p <= 1; p += 2) {
+    g.add(caja(0.1, 0.54, 0.14, mC, p * 0.9, 1.22, 0.74));
+    g.add(caja(0.1, 0.54, 0.14, mC, p * 0.9, 1.22, -0.2));
+    g.add(caja(0.1, 0.54, 0.14, mC, p * 0.9, 1.22, -1.16));
+    g.add(caja(0.16, 0.1, 0.12, mC, p * 1.07, 1.08, 0.52));
+  }
+  // Ruedas con llanta metálica
   var mR = mat(0x141414);
   var pr = [[-1.0, 0.32, 1.45], [1.0, 0.32, 1.45], [-1.0, 0.32, -1.45], [1.0, 0.32, -1.45]];
   for (var i = 0; i < 4; i++) {
-    var r = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 10), mR);
+    var r = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.26, 12), mR);
     r.rotation.z = Math.PI / 2; r.position.set(pr[i][0], pr[i][1], pr[i][2]);
     g.add(r);
+    var ll = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.28, 10), M_CAR_RIM);
+    ll.rotation.z = Math.PI / 2; ll.position.set(pr[i][0], pr[i][1], pr[i][2]);
+    g.add(ll);
   }
   var hf1 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), M_LUZF);
   hf1.position.set(-0.65, 0.6, 2.2);
@@ -1789,6 +2020,7 @@ function actualizarAmbiente() {
 
   M_GRIS.color.copy(C_GRIS_BASE).lerp(C_GRIS_MOJ, rainActual * 0.8);
   M_VERDE.color.copy(C_VER_BASE).lerp(C_VER_MOJ, rainActual * 0.8);
+  M_CESPED.color.copy(C_VER_BASE).lerp(C_VER_MOJ, rainActual * 0.8);
   M_ASFALTO.color.copy(C_ASF_BASE).lerp(C_ASF_MOJ, rainActual * 0.8);
 
   sunSprite.position.copy(sol.position).normalize().multiplyScalar(260);
